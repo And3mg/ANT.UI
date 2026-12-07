@@ -25,8 +25,9 @@ def min_distance(a, b):
 def contact_lines(Poss, counts, label = 'Closest contacts'):
     Nb, Nm, _ = counts
     bottom, molecule, top = Poss[:Nb], Poss[Nb:Nb+Nm], Poss[Nb+Nm:]
-    d = {'molecule-bottom': min_distance(molecule, bottom), 'molecule-top': min_distance(molecule, top),
-         'bottom-top': min_distance(bottom, top)}
+    pairs = {'molecule-bottom': (molecule, bottom), 'molecule-top': (molecule, top), 'bottom-top': (bottom, top)}
+    # a molecule-free junction (PureMetalic) has only the electrode-electrode distance
+    d = {k: min_distance(a, b) for k, (a, b) in pairs.items() if len(a) and len(b)}
     line = f'  {label}: ' + ', '.join(f'{k} {v:.2f} A' for k, v in d.items())
     warnings = [f'{label}: {k} atoms are {v:.2f} A apart (< {CONTACT_WARNING} A): the parts overlap.'
                 for k, v in d.items() if v < CONTACT_WARNING]
@@ -195,6 +196,8 @@ def describe_export(objs, kind, opt_data = None, DFT_opts = None, params = None)
                      f" about z, relative to the current orientation; rotating: {', '.join(parts) or 'nothing'}")
         if not parts:
             warnings.append('Rotation Assistant: no component selected, every configuration will be identical.')
+        if params.get('note'):
+            warnings.append(f"Rotation Assistant: {params['note']}")
 
     lines.append(f"Site configuration (USER_CONF.txt): Gaussian call '{UserInfo['G09call']}', "
                  f"Python call '{UserInfo['PYTHONcall']}', ANT links '{UserInfo['ANTDIRcall']}'")

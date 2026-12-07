@@ -1,11 +1,34 @@
 # Changelog
 
-## Unreleased
+## 1.1.1 (2026-12)
+
+Fixes from the second SoftwareX review. Optimisation chains of 1.1.0 with a two-letter element in the molecule
+(Br, Si, Se...) or without a molecule should be regenerated.
+
+### Fixed
+- Optimisation connector (`link_opt.py`): the basis section of the next input was found by looking for a one-letter
+  element symbol, so a molecule element with a two-letter symbol listed first (e.g. Br in CH3Br) lost its basis set,
+  and a junction without a molecule never found the section. The section now starts after the z-matrix variables,
+  and the connector checks that every atom has a basis set before writing the next input.
+- Molecule-free junctions (`PureMetalic`): the pre-export summary failed on the empty molecule; it now gives only the
+  electrode-electrode distance.
+- The default molecule depended on the order in which the file system lists `Molecules/` (on Linux it could be
+  `PureMetalic`); lists are now alphabetical.
+- A blank or comment-only `ANTDIRcall` in `USER_CONF.txt` stopped the program; it is now an unset path with the
+  usual warning.
+- Rotation Assistant: when to - from is not a multiple of the step, the scan rounded to the nearest number of steps
+  and could end past `to` (0-80 by 30 ended at 90). It now never passes `to`, and the window and the summary say
+  where it ends.
+
+### Tests
+- 15 new regression tests (137 in total). The GUI tests now also run on Linux in GitHub Actions (xvfb).
 
 ### Documentation
 - User manual: Fig. 8 (the paper's Fig. 2) updated. Panel (a) shows the conductance with the spin-summed
-  transmission and all 20 configurations; panel (b) has the tight-criteria points at all angles; panel (c) uses two
-  recomputed grid points.
+  transmission and all 20 configurations, with the exponential fit for separation increases of 1 A or more; panel
+  (b) shows the tight-criteria values; panel (c) uses two recomputed grid points.
+- User manual: rotation convention of the sliders, end point of rotation scans, the Bethe-lattice parameter sets
+  (Papacon) and the limits of the Bethe-layer `z` mode and of every-step chains.
 
 ## 1.1.0 (2026-11)
 

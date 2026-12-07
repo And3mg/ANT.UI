@@ -31,7 +31,7 @@ import customtkinter
 customtkinter.set_appearance_mode("System")  # Modes: system (default), light, dark
 customtkinter.set_default_color_theme("blue")  # Themes: blue (default), dark-blue, green
 
-__version__ = '1.1.0'
+__version__ = '1.1.1'
 
 class Scale:
 
@@ -143,7 +143,8 @@ def set_axes_equal(ax):
 
 def List_from_dir(Dir, extensions = ''):
     archives = []
-    for x in listdir(f'./{Dir}'):
+    # sorted: os.listdir order is arbitrary on Linux, and the first entry is the default selection
+    for x in sorted(listdir(f'./{Dir}'), key = str.lower):
         temp = x.split('.')
         if len(temp) > 1:
             if extensions:
@@ -154,6 +155,8 @@ def List_from_dir(Dir, extensions = ''):
     return archives
 
 def find_center(atoms):
+    if len(atoms) == 0:       # molecule-free junction (PureMetalic)
+        return np.zeros(3)
     if len(atoms) >= 0:
         position = []
         for atom in atoms:
@@ -298,10 +301,17 @@ def next_output_name(base, folder = 'Outputs'):
     return f'{base}-{max(numbers, default = 0)+1:04}'
 
 def rotation_angles(frm, to, by):
-    '''Angles of a rotation scan: from frm to to (both included) in steps of by degrees.'''
+    '''Angles of a rotation scan: from frm in equal steps of by degrees, never past to. to is the last angle when
+    to - frm is a multiple of by; otherwise the scan stops at the last whole step before it (see rotation_note).'''
     if by == 0 or (to-frm)*by < 0:
         raise ValueError('Rotation Assistant: the step must be non-zero and go from "from" towards "to".')
-    return frm + by*np.arange(int(round((to-frm)/by))+1)
+    return frm + by*np.arange(int(np.floor((to-frm)/by + 1e-9))+1)
+
+def rotation_note(to, angles):
+    '''Empty when the scan ends at to; otherwise says where it ends.'''
+    if abs(angles[-1] - to) < 1e-6:
+        return ''
+    return f'{to:g} deg is not a whole number of steps from the start: the last angle is {angles[-1]:g} deg.'
 
 def optional_int(text, label):
     '''Empty or "auto" means automatic (None); anything else must be an integer.'''
@@ -893,8 +903,10 @@ class toplevel_rotate():
         except ValueError as e:
             self.label_preview.configure(text = str(e).replace('Rotation Assistant: ', ''))
             return
-        shown = ', '.join(f'{a:g}' for a in angles[:8]) + (', ...' if len(angles) > 8 else '')
-        self.label_preview.configure(text = f'{len(angles)} configurations: {shown} deg (from the current orientation)')
+        shown = ', '.join(f'{a:g}' for a in angles[:8]) + (f', ..., {angles[-1]:g}' if len(angles) > 8 else '')
+        note = rotation_note(float(self.text_to.get()), angles)
+        self.label_preview.configure(text = f'{len(angles)} configurations: {shown} deg (from the current orientation)'
+                                     + (f'\n{note}' if note else ''))
 
     def ok(self):
         self.data_returner(float(self.text_from.get()), float(self.text_to.get()), float(self.text_by.get()),
@@ -1279,7 +1291,8 @@ class tkinter_window():
             self.check_soc()
         boolean_data = (bottom, mol, top)
         return self.export(Create_rot_output, angles, boolean_data, SOC, self.opt_data, self.DFT_opts,
-                           kind = 'rotation', params = {'angles': angles, 'components': boolean_data, 'soc': SOC})
+                           kind = 'rotation', params = {'angles': angles, 'components': boolean_data, 'soc': SOC,
+                                                        'note': rotation_note(to, angles)})
     
     def upt_dft_chk(self): self.update_DFT(None)
     def update_DFT(self, _):

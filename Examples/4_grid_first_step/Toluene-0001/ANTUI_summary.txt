@@ -1,4 +1,4 @@
-ANT.UI v1.1.0 export summary
+ANT.UI v1.1.1 export summary
 Destination: Examples/4_grid_first_step/Toluene-0001
 
 Calculation: Grid Assistant sequence

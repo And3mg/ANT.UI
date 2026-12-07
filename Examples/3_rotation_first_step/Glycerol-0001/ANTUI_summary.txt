@@ -1,4 +1,4 @@
-ANT.UI v1.1.0 export summary
+ANT.UI v1.1.1 export summary
 Destination: Examples/3_rotation_first_step/Glycerol-0001
 
 Calculation: Rotation Assistant sequence

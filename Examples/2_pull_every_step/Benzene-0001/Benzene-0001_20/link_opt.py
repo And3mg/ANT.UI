@@ -132,8 +132,7 @@ def read_opt_gjf(optgjf_path):
 
     end_header = re.compile(r'\s*(-?\d+)\s*,\s*(\d+)\s*$')
     variables = re.compile(r'Variables:\s*$')
-    begin_sets = re.compile(r'([A-Za-z])\s+(\d+)\s*$')
-    
+
     with open(optgjf_path, 'r') as file:
         line = file.readline()
         while not line.lstrip().startswith('#'):  # Link0 lines come before the route line
@@ -166,18 +165,44 @@ def read_opt_gjf(optgjf_path):
             line = file.readline()
             match = variables.match(line)
             
-        match = None
-        while not match:
+        # The variable lines end at the first blank line; the basis/ECP section starts at the next non-blank line,
+        # whatever its first selector is (element symbols of any length, or atom numbers).
+        line = file.readline()
+        while line.strip():
             line = file.readline()
-            match = begin_sets.match(line)
-            
+        while line != '' and not line.strip():
+            line = file.readline()
+
         while line != '':
             basisets += line
             line = file.readline()
     return header, basisets, header_notmod, poss_part
 
+def check_basis_coverage(Elem, basisets):
+    # Every atom must be named in a basis selector (by element or by its number) before the input is written.
+    # The basis section is the part before the first blank line; its blocks are separated by '****' lines.
+    covered_elem, covered_atoms = set(), set()
+    block_start = True
+    for line in basisets.split('\n'):
+        if not line.strip():
+            break
+        if line.strip() == '****':
+            block_start = True
+            continue
+        if block_start:
+            for token in line.split():
+                if token.isdigit():
+                    covered_atoms.add(int(token))
+                else:
+                    covered_elem.add(token.capitalize())
+            block_start = False
+    missing = [f'{e}{i}' for i, e in enumerate(Elem, 1) if i not in covered_atoms and e.capitalize() not in covered_elem]
+    if missing:
+        raise RuntimeError(f'link_opt.py: no basis set for atoms {", ".join(missing)} in the next input; it was not written.')
+
 def create_gjf(header, basisets, Elem, Coords):
     global optgjf_path
+    check_basis_coverage(Elem, basisets)
     with open(optgjf_path.split('.')[0]+'_opt'+'.gjf', 'w') as out:
         out.write(header)
         for elem, poss in zip(Elem, Coords):
