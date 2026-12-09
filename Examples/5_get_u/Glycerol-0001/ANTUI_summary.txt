@@ -1,4 +1,4 @@
-ANT.UI v1.1.0 export summary
+ANT.UI v1.1.1 export summary
 Destination: Examples/5_get_u/Glycerol-0001
 
 Calculation: Hubbard U of the isolated molecule

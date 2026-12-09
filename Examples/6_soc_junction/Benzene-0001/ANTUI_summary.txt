@@ -1,4 +1,4 @@
-ANT.UI v1.1.0 export summary
+ANT.UI v1.1.1 export summary
 Destination: Examples/6_soc_junction/Benzene-0001
 
 Calculation: ANT input with spin-orbit coupling

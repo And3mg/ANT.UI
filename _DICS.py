@@ -200,7 +200,8 @@ def load_user_conf(route = 'USER_CONF.txt'):
                 if key != 'JOBHEAD':  # '#' starts a comment, except in the shell header (#SBATCH, #PBS...)
                     txt = ''.join(l.split('#')[0].rstrip() + '\n' for l in txt.split('\n') if l.split('#')[0].strip())
                 if 'call' in key:
-                    UserInfo[key] = txt.split()[0]
+                    # a blank or comment-only value is an unset path (site_config_warnings reports it)
+                    UserInfo[key] = txt.split()[0] if txt.split() else ''
                 elif key == 'OUTPUTDIR':
                     UserInfo[key] = txt.strip() or 'Outputs'
                 else:
